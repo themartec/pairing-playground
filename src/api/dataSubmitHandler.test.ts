@@ -1,5 +1,6 @@
 import { expect, describe, it, vi, beforeEach } from "vitest";
 import dataSubmitHandler from "./dataSubmitHandler";
+import { clearSubmissions, listSubmissions } from "./submissionStore";
 
 describe("dataSubmitHandler", () => {
   let mockReq: any;
@@ -89,8 +90,8 @@ describe("dataSubmitHandler", () => {
   it("generates unique submission IDs", async () => {
     // Arrange
     mockReq.body = { message: "test1" };
-    const mockReq2 = { body: { message: "test2" } };
-    const mockRes2 = { json: vi.fn() };
+    const mockReq2 = { body: { message: "test2" } } as any;
+    const mockRes2 = { json: vi.fn() } as any;
 
     // Act
     await dataSubmitHandler(mockReq, mockRes);
@@ -106,5 +107,16 @@ describe("dataSubmitHandler", () => {
     // const response2 = mockRes2.json.mock.calls[0][0];
 
     // expect(response1.submissionId).not.toBe(response2.submissionId);
+  });
+
+  it("stores each submission", async () => {
+    clearSubmissions();
+    mockReq.body = { message: "stored" };
+
+    await dataSubmitHandler(mockReq, mockRes);
+    await dataSubmitHandler(mockReq, mockRes);
+
+    expect(listSubmissions()).toHaveLength(2);
+    expect(listSubmissions()[0]).toMatchObject({ message: "stored" });
   });
 });

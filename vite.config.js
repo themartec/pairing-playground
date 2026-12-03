@@ -1,12 +1,18 @@
+import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import express from "express";
 import { defineConfig, loadEnv } from "vite";
-import healthCheckHandler from "./src/api/healthCheckHandler";
-import dataSubmitHandler from "./src/api/dataSubmitHandler";
-import apiErrorAndDelaySimulator from "./src/api/apiErrorAndDelaySimulator";
+import healthCheckHandler from "./src/api/healthCheckHandler.ts";
+import dataSubmitHandler from "./src/api/dataSubmitHandler.ts";
+import submissionsListHandler from "./src/api/submissionsListHandler.ts";
+import apiErrorAndDelaySimulator from "./src/api/apiErrorAndDelaySimulator.ts";
 
 const app = express();
 app.use(express.json());
+
+// Registered before the simulator, so inspecting what was stored never fails
+app.get("/api/submissions", submissionsListHandler);
+
 app.use(apiErrorAndDelaySimulator);
 
 // API Routes
@@ -40,7 +46,7 @@ export default defineConfig(({ mode }) => {
   process.env = { ...process.env, ...env };
 
   return {
-    plugins: [expressPlugin(), react()],
+    plugins: [expressPlugin(), react(), tailwindcss()],
     server: {
       allowedHosts: true, // Allows all hosts (use with caution)
     },

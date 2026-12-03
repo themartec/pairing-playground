@@ -1,6 +1,5 @@
 import { Button, Form, Input, Layout } from "antd";
 import { useState } from "react";
-import StyledContent from "./LandingPage.styles";
 import A11yChallenge from "./challengeOneA11y/A11yChallenge";
 import CssChallenge from "./challengeTwoCss/CssChallenge";
 
@@ -36,8 +35,8 @@ export default function LandingPage({
   };
 
   return (
-    <Layout>
-      <StyledContent>
+    <Layout className="min-h-screen">
+      <Layout.Content className="p-6">
         <h1>Pairing Playground</h1>
         <h2>This is where the magic happens</h2>
         {challengeOneEnabled && <A11yChallenge data-testid="a11y-challenge" />}
@@ -63,12 +62,7 @@ export default function LandingPage({
             </Button>
           </Form.Item>
         </Form>
-      </StyledContent>
+      </Layout.Content>
     </Layout>
   );
 }
-
-LandingPage.defaultProps = {
-  challengeOneEnabled: false,
-  challengeTwoEnabled: false,
-};

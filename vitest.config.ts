@@ -1,5 +1,4 @@
-/// <reference types="vitest" />
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 
 export default defineConfig({
@@ -18,13 +17,12 @@ export default defineConfig({
     ],
     coverage: {
       provider: "v8",
+      include: ["src/**/*.{ts,tsx}"],
       exclude: [
         "*.config.{ts,mts,js,mjs}", // Excludes all config files
         "**/*.d.*", // Excludes all declaration files
         ".*.{ts,js}", // Excludes all hidden files
-        "**/*.styles.ts", // Excludes all style files
       ],
-      all: true,
       thresholds: {
         lines: 90,
         functions: 90,

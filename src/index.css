@@ -1,0 +1,27 @@
+/* antd styles sit between base and utilities, so Tailwind utilities can
+ * override antd components while antd still overrides the preflight reset */
+@layer theme, base, antd, components, utilities;
+
+@import "tailwindcss";
+
+/*
+ * Tailwind's preflight resets headings, lists and inputs to bare elements.
+ * Restore sensible defaults; antd components override these.
+ */
+@layer base {
+  h1 {
+    @apply mb-2 text-3xl font-semibold;
+  }
+  h2 {
+    @apply mb-4 text-2xl;
+  }
+  h3 {
+    @apply mb-2 text-xl;
+  }
+  ul {
+    @apply list-disc pl-6;
+  }
+  input {
+    @apply rounded border border-gray-300 px-2 py-1;
+  }
+}

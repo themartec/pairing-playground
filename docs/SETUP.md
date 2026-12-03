@@ -142,7 +142,7 @@ open http://localhost:5173/
 
 ```sh
 make
-make build
+make check
 ```
 
 also `.github/workflows/tests.yml`
@@ -347,8 +347,8 @@ and update the `Makefile` and now you can run
 npm test
 npm run test:unit
 
-# full build script
-make build
+# full check script
+make check
 ```
 
 ### E2E testing
@@ -495,7 +495,7 @@ echo $(jq '.scripts["test:unit:coverage"]="vitest run --coverage"' package.json)
  | > package_new.json && mv package{\_new,}.json
 ```
 
-and update the `make build` to use it in the `Makefile`
+and update the `make check` to use it in the `Makefile`
 
 NOTE: _this also requires that you have sufficent coverage to pass the build_
 
@@ -512,13 +512,52 @@ can be run with environment variables `API_DELAY` and/or `API_FAILURE_RATE`
 
 ```sh
 # add a 1 second delay
-API_DELAY=1000 npm run dev
+API_DELAY=1000 pnpm dev
 
 # 50% failure rate
-API_FAILURE_RATE=0.5 npm run dev
+API_FAILURE_RATE=0.5 pnpm dev
+
+# 50% of submissions saved, but the response lost (looks like a failure)
+API_LOST_RESPONSE_RATE=0.5 pnpm dev
 ```
 
-## 14. Further improvements
+Submissions are kept in memory and listed at `GET /api/submissions`.
+
+## 14. pnpm, Tailwind CSS and dependency upgrade
+
+Switch from `npm` to `pnpm`, pinned with `packageManager` in `package.json`.
+`make install` installs that version globally if `pnpm` is missing (Node 26
+no longer bundles `corepack`).
+
+```sh
+rm -rf package-lock.json node_modules
+pnpm install
+```
+
+pnpm does not hoist transitive dependencies, so anything imported directly
+(e.g. `@eslint/js`, `@ant-design/cssinjs`, `@testing-library/dom`) must be in
+`package.json`.
+
+Replace styled components with Tailwind CSS v4
+
+```sh
+pnpm remove styled-components @types/styled-components
+pnpm add --save-dev tailwindcss @tailwindcss/vite
+```
+
+- add `tailwindcss()` to the plugins in `vite.config.js`
+- `src/index.css` imports Tailwind, restores heading/list/input defaults that
+  Tailwind's preflight strips, and declares the cascade layer order
+  `theme, base, antd, components, utilities`
+- `<StyleProvider layer>` from `@ant-design/cssinjs` in `src/App.tsx` puts
+  antd's CSS-in-JS styles in the `antd` layer. Without it antd's unlayered
+  styles beat every Tailwind utility
+- antd v6 supports React 19 natively, so `@ant-design/v5-patch-for-react-19`
+  and `antd/dist/reset.css` are gone
+
+Add a type check (`pnpm typecheck`) and rename `make build` to `make check`.
+
+## 15. Further improvements
 
 - feature flags
 
@@ -532,11 +571,11 @@ API_FAILURE_RATE=0.5 npm run dev
 
   ```sh
   # dockerfile
-  FROM node:22.17.1-alpine
+  FROM node:26.14.0-alpine
   WORKDIR /app
-  COPY package*.json ./
-  RUN npm ci
+  COPY package.json pnpm-lock.yaml ./
+  RUN npm install --global pnpm && pnpm install --frozen-lockfile
   COPY . .
   EXPOSE 3001 5173
-  CMD ["npm", "run", "dev"]
+  CMD ["pnpm", "dev"]
   ```

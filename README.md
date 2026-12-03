@@ -8,25 +8,18 @@
 git clone git@github.com:themartec/pairing-playground.git
 cd pairing-playground
 
-nvm use
+nvm install         # or use the Node version in .nvmrc any other way
 make                # show usage instructions
-make full-build     # run full build including E2E tests
+make full-check     # install, lint, typecheck and run all tests including E2E
 ```
 
-NOTE: extra installation help that would be required for above
-
-```sh
-# you may need to install correct version of node
-nvm install             # assuming you have nvm installed
-
-# you may need to install playwright
-npx playwright install
-```
+`make` installs [pnpm](https://pnpm.io/) (the version pinned in
+`package.json`) and the Playwright browser if they are missing.
 
 to run the code
 
 ```sh
-npm run dev
+pnpm dev
 open http://localhost:5173/
 ```
 
@@ -53,9 +46,9 @@ export VITE_CHALLENGE_ONE=1       # or enable it in .env file
 Run and fix the tests.
 
 ```sh
-npm run test:a11y
+pnpm test:a11y
 # alternatively in watch mode
-npm run test:a11y -- --watch
+pnpm test a11y.test
 ```
 
 The test failures are handy in providing links to more information on a11y.
@@ -66,7 +59,7 @@ Bring in the challenge.
 
 ```sh
 export VITE_CHALLENGE_TWO=1       # or enable it in .env file
-npm run dev
+pnpm dev
 ```
 
 Two `400px` cards will appear on the page. Your aim is to:
@@ -75,84 +68,100 @@ Two `400px` cards will appear on the page. Your aim is to:
 - On mobile (<768px), stack the cards vertically and ensure they span the full
   width with appropriate spacing.
 
+Challenges III to VII build on each other, all in
+`src/components/LandingPage.tsx`. Commit as you go.
+
+**NOTE:** restart `pnpm dev` after changing an `API_*` setting in `.env`. A
+running server keeps the old value even after you comment it out.
+
 ### Challenge III - slow loading UX
 
 Bring in the challenge.
 
 ```sh
 export API_DELAY=2000             # or enable it in .env file
-npm run dev
+pnpm dev
 ```
 
-You will work with the file `src/components/LandingPage.tsx`.
-
 Notice that pressing `submit` now takes 2 seconds to complete and the user has
-no feedback what is happening.
+no feedback about what is happening.
 
-- Fix the UX (User experience)
+- Show the user that their submission is in progress
 - Do you need to write any tests?
 
 ### Challenge IV - API errors
 
-Bring in the challenge.
+Builds on Challenge III.
 
 ```sh
 export API_FAILURE_RATE=0.5       # or enable it in .env file
-npm run dev
+pnpm dev
 ```
 
-You will work with the file `src/components/LandingPage.tsx`.
+Pressing `submit` will now fail around 50% of the time (the 0.5 RATE set in the
+environment variable). Right now a failure is shown as if it were a normal
+response.
 
-Notice that pressing `submit` will now fail around 50% of the time (the 0.5 RATE
-set in environment variable).
-
-- Inform the user that an error has occured
+- Inform the user that an error has occurred
+- Make sure your feedback from Challenge III still behaves when it fails
 - Do you need to write any tests?
 
-### Challenge V - Architecture
+### Challenge V - Error retries
 
-Right now the form `POST` is to a locally server `/api/submit`. We will provide
-you with an external `API` endpoint on the internet. Architect a solution to use
-either:
+Builds on Challenge IV, keep `API_FAILURE_RATE=0.5`.
+
+Expand your code to always succeed through some kind of retry mechanism.
+
+### Challenge VI - Architecture
+
+Builds on Challenge IV.
+
+Right now the form `POST`s to the local server at `/api/submit`. We will provide
+you with an external `API` endpoint on the internet with the same contract.
+Architect a solution that can use either:
 
 - local `/api/submit`
 - internet `https://some-url.com/api/submit`
 
-You will work with the file `src/components/LandingPage.tsx`.
+### Challenge VII - Idempotency
 
-### Challenge VI - Error retries
-
-Bring in the challenge.
+Builds on Challenge V.
 
 ```sh
-export API_FAILURE_RATE=0.5       # or enable it in .env file
-npm run dev
+export API_LOST_RESPONSE_RATE=0.5 # or enable it in .env file
+pnpm dev
 ```
 
-You will work with the file `src/components/LandingPage.tsx`.
+Now the server saves around 50% of submissions but the response is lost on the
+way back, so the client sees the same error as in Challenge IV. Submit a few
+times and see what the server has stored:
 
-As mentioned in [Challenge IV](#challenge-iv---api-errors) you will have an
-error based on the `RATE` you set. Expand your code to always succeed through
-some kind of retry mechanism.
+```sh
+open http://localhost:5173/api/submissions
+```
+
+- What happened, and why?
+- Make sure a submission is only stored once, however many times it is retried
 
 ---
 
 ## Overview
 
-This is a simple repo for a `NodeJS` project. It has a frontend using `React`,
+This is a simple repo for a `NodeJS` project using `pnpm`. It has a frontend using `React`,
 a backend using `Express` and runs on `vite`.
 
 ### Local development server
 
 ```sh
 # run development server
-npm run dev
+pnpm dev
 
 # open in browser
 open http://localhost:5173/
 
 # or curl the API
 curl http://localhost:5173/api/health
+curl http://localhost:5173/api/submissions   # everything submitted so far
 ```
 
 ### Developer tools
@@ -162,8 +171,8 @@ curl http://localhost:5173/api/health
 using `ESLint`
 
 ```sh
-npm run lint
-npm run lint:fix
+pnpm lint
+pnpm lint:fix
 ```
 
 #### 2. Formatting
@@ -171,7 +180,7 @@ npm run lint:fix
 using `Prettier`
 
 ```sh
-npm run format
+pnpm format
 ```
 
 #### 3. Unit Testing
@@ -179,7 +188,7 @@ npm run format
 using `vitest`
 
 ```sh
-npm run test:unit
+pnpm test:unit
 ```
 
 #### 4. a11y (Accessiblity) Testing
@@ -187,7 +196,7 @@ npm run test:unit
 using `jest-axe`
 
 ```sh
-npm run test:a11y
+pnpm test:a11y
 ```
 
 #### 5. E2E (end-to-end) Testing
@@ -195,26 +204,36 @@ npm run test:a11y
 using `playwright`
 
 ```sh
-npm run test:e2e        # run the e2e test
-npm run test:e2e:ui     # open the Playwright UI
-npm run test:e2e:headed # run e2e tests with headed browser
+pnpm test:e2e           # run the e2e test
+pnpm test:e2e:ui        # open the Playwright UI
+pnpm test:e2e:headed    # run e2e tests with headed browser
 ```
 
-#### 6. Build
+#### 6. Type checking
 
-The build can be run with
+using `tsc`
 
 ```sh
-make build          # excluding e2e tests
-make full-build
+pnpm typecheck
+```
+
+#### 7. Check
+
+All of the above can be run with
+
+```sh
+make check          # excluding e2e tests
+make full-check
 ```
 
 This is what is run by the GitHub Actions.
 
-#### 7. Styling
+#### 8. Styling
 
-This repo uses `ant.design` https://ant.design/docs/react/introduce and has
-styled components configured as well.
+This repo uses `ant.design` https://ant.design/docs/react/introduce for
+components and [Tailwind CSS](https://tailwindcss.com/) for styling. antd's
+styles sit in their own CSS cascade layer (see `src/index.css`), so Tailwind
+utility classes can override antd components.
 
 ## Setup
 

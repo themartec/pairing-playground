@@ -1,4 +1,4 @@
-import "@testing-library/jest-dom";
+import "@testing-library/jest-dom/vitest";
 import { vi } from "vitest";
 import { toHaveNoViolations } from "jest-axe";
 
@@ -16,6 +16,13 @@ Object.defineProperty(window, "matchMedia", {
     dispatchEvent: vi.fn(),
   })),
 });
+
+// jsdom has no ResizeObserver; antd components (e.g. TextArea) need one
+window.ResizeObserver = class {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 
 // Extend expect with jest-axe matchers
 expect.extend(toHaveNoViolations);

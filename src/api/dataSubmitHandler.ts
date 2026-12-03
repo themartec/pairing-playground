@@ -1,9 +1,11 @@
 import { Request, Response } from "express";
+import { addSubmission, type Submission } from "./submissionStore.ts";
+
 type UserData = {
   success: boolean;
   message: string;
   submissionId: number;
-  data: string;
+  data: Submission;
   server: string;
 };
 
@@ -11,11 +13,12 @@ const dataSubmitHandler = async (
   req: Request & { hostname: string },
   res: Response<UserData>,
 ) => {
-  const submission = {
+  const submission: Submission = {
     id: Date.now(),
     timestamp: new Date().toISOString(),
     ...req.body,
   };
+  addSubmission(submission);
 
   res.json({
     success: true,

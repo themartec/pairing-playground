@@ -1,6 +1,5 @@
 import React from "react";
 import { render } from "@testing-library/react";
-import "@testing-library/jest-dom";
 import { expect, describe, it, vi } from "vitest";
 import A11yChallenge from "./A11yChallenge";
 

@@ -41,14 +41,15 @@ describe("apiErrorAndDelaySimulator", () => {
     });
 
     it("simulates an error based on failure rate for /api/ endpoints", async () => {
+      const json = vi.fn();
       const mockResConst = {
-        json: vi.fn(),
+        json,
         status: vi.fn().mockReturnThis(),
-      } as Pick<Response, "json" | "status"> as Response;
+      } as unknown as Response;
       mockReq.url = "/api/submit";
       await apiErrorAndDelaySimulator(mockReq, mockResConst, mockNext);
 
-      const response = mockResConst.json.mock.calls[0][0];
+      const response = json.mock.calls[0][0];
       expect(response).toEqual({
         code: "SERVICE_UNSTABLE",
         error: "Service temporarily unavailable",
@@ -73,11 +74,80 @@ describe("apiErrorAndDelaySimulator", () => {
       expect(mockRes.json).not.toHaveBeenCalled();
     });
 
+    describe("with a partial failure rate of 0.5", () => {
+      beforeEach(() => {
+        process.env.API_FAILURE_RATE = "0.5";
+      });
+
+      afterEach(() => {
+        vi.restoreAllMocks();
+      });
+
+      it("lets the request through when the random roll is above the rate", async () => {
+        vi.spyOn(Math, "random").mockReturnValue(0.7);
+        await apiErrorAndDelaySimulator(mockReq, mockRes, mockNext);
+
+        expect(mockNext).toHaveBeenCalledOnce();
+        expect(mockRes.status).not.toHaveBeenCalled();
+      });
+
+      it("fails the request when the random roll is below the rate", async () => {
+        vi.spyOn(Math, "random").mockReturnValue(0.3);
+        await apiErrorAndDelaySimulator(mockReq, mockRes, mockNext);
+
+        expect(mockNext).not.toHaveBeenCalled();
+        expect(mockRes.status).toHaveBeenCalledWith(500);
+      });
+    });
+
     it("logs an error message to the console for /api/ endpoints", async () => {
       mockReq.url = "/api/submit";
       await apiErrorAndDelaySimulator(mockReq, mockRes, mockNext);
 
       expect(consoleLogSpy).toHaveBeenCalledWith("❌ Simulated API failure");
+    });
+  });
+
+  describe("when API_LOST_RESPONSE_RATE is set", () => {
+    let originalJson: ReturnType<typeof vi.fn>;
+
+    beforeEach(() => {
+      process.env.API_LOST_RESPONSE_RATE = "1.0"; // every response lost
+      mockReq = { body: {}, url: "/api/submit", method: "POST" } as Request;
+      originalJson = vi.fn();
+      mockRes = { json: originalJson, status: vi.fn() } as any;
+    });
+
+    afterEach(() => {
+      process.env.API_LOST_RESPONSE_RATE = "";
+    });
+
+    it("lets the handler run, then replaces its response with a 500", async () => {
+      await apiErrorAndDelaySimulator(mockReq, mockRes, mockNext);
+      expect(mockNext).toHaveBeenCalledOnce();
+
+      // what the handler would do after processing the request
+      mockRes.json({ success: true });
+
+      expect(mockRes.status).toHaveBeenCalledWith(500);
+      expect(originalJson).toHaveBeenCalledOnce();
+      expect(originalJson.mock.calls[0][0]).toMatchObject({
+        code: "SERVICE_UNSTABLE",
+        retryAfter: 2000,
+      });
+      expect(consoleLogSpy).toHaveBeenCalledWith(
+        "❌ Simulated lost response (request was processed)",
+      );
+    });
+
+    it("does not touch GET requests", async () => {
+      mockReq.method = "GET";
+      await apiErrorAndDelaySimulator(mockReq, mockRes, mockNext);
+
+      mockRes.json({ count: 0 });
+
+      expect(originalJson).toHaveBeenCalledWith({ count: 0 });
+      expect(mockRes.status).not.toHaveBeenCalled();
     });
   });
 

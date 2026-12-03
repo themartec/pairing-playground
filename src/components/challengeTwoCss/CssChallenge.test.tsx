@@ -1,5 +1,4 @@
 import { render } from "@testing-library/react";
-import "@testing-library/jest-dom";
 import { expect, describe, it, vi } from "vitest";
 import CssChallenge from "./CssChallenge";
 

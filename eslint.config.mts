@@ -1,33 +1,26 @@
 import js from "@eslint/js";
+import { defineConfig, globalIgnores } from "eslint/config";
 import tseslint from "typescript-eslint";
 
-export default tseslint.config(
+export default defineConfig(
+  globalIgnores([
+    "playwright-report/**",
+    "test-results/**",
+    "coverage/**",
+    "vite.config.js",
+  ]),
   {
-    extends: [js.configs.recommended, ...tseslint.configs.recommended],
+    extends: [js.configs.recommended, tseslint.configs.recommended],
     languageOptions: {
       parserOptions: {
-        project: ["./tsconfig.json"],
+        projectService: true,
       },
     },
-    ignores: [
-      "playwright-report/**",
-      "test-results/**",
-      "coverage/**",
-      "vite.config.js",
-    ],
-    rules: {},
   },
   {
     files: ["src/**/*.test.{ts,tsx}"],
     rules: {
       "@typescript-eslint/no-explicit-any": "off",
-    },
-  },
-  {
-    files: ["vite.config.js"],
-    extends: [js.configs.recommended],
-    rules: {
-      "no-undef": "off", // deal with process
     },
   },
 );

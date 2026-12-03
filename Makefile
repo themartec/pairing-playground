@@ -15,24 +15,27 @@ MAGENTA = \033[0;35m
 BOLD    = \033[1m
 RESET   = \033[0m
 
-.PHONY: check
-check:
+PNPM_VERSION = $$(node -p "require('./package.json').packageManager")
+
+.PHONY: check-node
+check-node:
 	@echo "Checking Node.js version..."
 	@node --version
 	@node -e "const v = process.version.slice(1).split('.')[0]; \
-		if (parseInt(v) < 22) { \
-		console.error('❌ Node.js version 22+ required, found v' + process.version); \
+		if (parseInt(v) < 26) { \
+		console.error('❌ Node.js version 26+ required, found ' + process.version); \
 		process.exit(1); \
 		} \
 		else { console.log('✅ Node.js version check passed'); }"
 
 .PHONY: install
 install:
-	npm install
+	@command -v pnpm >/dev/null || npm install --global "$(PNPM_VERSION)"
+	pnpm install --frozen-lockfile
 
 .PHONY: lint
 lint:
-	npm run lint
+	pnpm lint
 
 .PHONY: find-conflict-lint-config
 find-conflict-lint-config:
@@ -43,27 +46,32 @@ find-conflict-lint-config:
 
 .PHONY: format-check
 format-check:
-	npm run format:check
+	pnpm format:check
+
+.PHONY: typecheck
+typecheck:
+	pnpm typecheck
 
 .PHONY: test-unit
 test-unit:
-	npm run test:unit:coverage
+	pnpm test:unit:coverage
 
 .PHONY: test-a11y
 test-a11y:
-	npm run test:a11y
+	pnpm test:a11y
 
 .PHONY: test-e2e
 test-e2e:
-	npm run test:e2e
+	pnpm exec playwright install chromium
+	pnpm test:e2e
 
-.PHONY: build
-build: check install lint format-check test-unit test-a11y
+.PHONY: check
+check: check-node install lint format-check typecheck test-unit test-a11y
 	@echo
 	@echo "✅ ${GREEN}Success${RESET} you are ready to ${BOLD}${MAGENTA}PAIR 🍐 🤘${RESET}\n"
 
-.PHONY: full-build
-full-build: build test-e2e
+.PHONY: full-check
+full-check: check test-e2e
 	@echo
 	@echo "✅ ${GREEN}Success${RESET} you are ready to ${BOLD}${MAGENTA}PAIR 🍐 🤘${RESET}\n"
 
@@ -106,6 +114,6 @@ usage:
 	@echo
 	@echo "${YELLOW}make${RESET}                     this handy usage guide"
 	@echo
-	@echo "${YELLOW}make build${RESET}               basic build"
-	@echo "${YELLOW}make full-build${RESET}          full build including e2e tests"
+	@echo "${YELLOW}make check${RESET}               install, lint, typecheck and unit/a11y tests"
+	@echo "${YELLOW}make full-check${RESET}          full check including e2e tests"
 	@echo

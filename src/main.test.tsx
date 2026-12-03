@@ -24,7 +24,9 @@ vi.mock("react-dom/client", async (importOriginal) => {
   };
 });
 
+// The dynamic import loads the whole app (antd included) inside the test, which
+// can exceed the default 5s timeout on a cold install such as a fresh CI run
 it("renders the app without crashing", async () => {
   // Import main.tsx, which should call createRoot and render
   await import("./main");
-});
+}, 30_000);
